@@ -69,7 +69,7 @@
 | **用户标识符** | `UserID` | `char[31]` | 定长不超过 30 个字符 | 账户唯一主键，区分大小写 |
 | **登录密码** | `Password` | `char[31]` | 定长不超过 30 个字符 | 用户认证口令 |
 | **用户姓名** | `Username` | `char[31]` | 定长不超过 30 个字符，ASCII 可见字符 | 用户展示姓名或真实姓名 |
-| **权限级别** | `Privilege` | `int` (4字节) | 枚举值：`0` (游客), `1` (顾客), `2` (销售员), `3` (店长) | 基于角色的访问控制等级 |
+| **权限级别** | `Privilege` | `int` (4字节) | 枚举值：`0` (游客), `1` (顾客), `3` (销售员), `7` (店长) | 基于角色的访问控制等级 |
 | **国际标准书号** | `ISBN` | `char[21]` | 定长不超过 20 个字符，ASCII 可见字符 | 图书核心主键，唯一标识一本图书 |
 | **图书书名** | `BookName` | `char[61]` | 定长不超过 60 个字符，不能包含英文双引号 `"` | 图书完整标题，支持模糊/组合索引 |
 | **图书作者** | `Author` | `char[61]` | 定长不超过 60 个字符，不能包含英文双引号 `"` | 图书创作者署名 |
@@ -85,7 +85,7 @@
 
 #### (1) `UserRecord`（用户账户结构）
 * **组成**：`UserID + Password + Username + Privilege`
-* **业务约束**：`UserID` 唯一，系统首次启动默认生成 `root` (密码 `sjtu`, 权限 3)。
+* **业务约束**：`UserID` 唯一，系统首次启动默认生成 `root` (密码 `sjtu`, 权限 7)。
 
 #### (2) `BookRecord`（图书数据）
 * **组成**：`ISBN + BookName + Author + Keywords + Stock + Price + IsInitialized`
@@ -141,11 +141,11 @@
 
 #### 功能 5：创建用户 (`useradd`)
 * **名字**：`useradd`
-* **输入**：`UserID`，`Password`，`Privilege` (1/2/3)，`Username`。
+* **输入**：`UserID`，`Password`，`Privilege` (1/3/7)，`Username`。
 * **输出**：操作成功无输出；权限不足或参数违法输出 `Invalid\n`。
 * **所做的处理**：
-  1. 权限要求：当前账户权限 >=2；
-  2. **权限单调约束**：待创建的新账户权限必须**严格低于**当前操作者权限（即销售员[2]仅能创建顾客[1]；店长[3]可创建顾客[1]和销售员[2]）；
+  1. 权限要求：当前账户权限 >=3；
+  2. **权限单调约束**：待创建的新账户权限必须**严格低于**当前操作者权限（即销售员[3]仅能创建顾客[1]；店长[7]可创建顾客[1]和销售员[3]）；
   3. 检验 `UserID` 唯一性，将账户写入外存；在审计日志中记录开户事件。
 
 ---
@@ -187,7 +187,7 @@
 * **输入**：`ISBN`。
 * **输出**：操作成功无输出；参数格式错误或权限不足输出 `Invalid\n`。
 * **所做的处理**：
-  1. 权限要求：销售人员及以上（权限 >= 2）；
+  1. 权限要求：销售人员及以上（权限 >= 3）；
   2. 查询外存中是否存在该 ISBN：
      * 若已存在，将该 ISBN 绑定到**当前栈顶会话**的 `selected_isbn` 属性中；
      * 若不存在，系统在外存中自动分配一条以该 ISBN 为主键的未初始化图书空记录，并将新 ISBN 绑定至当前会话栈顶。
@@ -197,7 +197,7 @@
 * **输入**：至少指定一项变更参数：`[ -ISBN=... ] [ -name="..." ] [ -author="..." ] [ -keyword="..." ] [ -price=... ]`。
 * **输出**：操作成功无输出；未选中图书、修改后 ISBN 冲突或信息非法输出 `Invalid\n`。
 * **所做的处理**：
-  1. 权限要求：销售人员及以上（权限 >= 2）；
+  1. 权限要求：销售人员及以上（权限 >= 3）；
   2. 检查当前会话栈顶是否已通过 `select` 选定图书；
   3. 若包含 `-ISBN` 修改：新 ISBN 不得与库中已有图书冲突；若修改成功，需更新栈顶的 `selected_isbn`，并在各二级索引中同步修改绑定的 ISBN；
   4. 若包含 `-keyword` 修改：新的关键词串中**不能含有重复词汇**；
@@ -208,7 +208,7 @@
 * **输入**：`Quantity`（正整数），`TotalCost`（非负实数，进货总支付额）。
 * **输出**：操作成功无输出；未选定图书或参数非法输出 `Invalid\n`。
 * **所做的处理**：
-  1. 权限要求：销售人员及以上（权限 >= 2）；
+  1. 权限要求：销售人员及以上（权限 >= 3）；
   2. 检查当前会话栈顶是否已选定图书；
   3. 外存图书主记录库存累加：`Book.Stock += Quantity`，回写磁盘；
   4. 向外存追加一条采购支出明细（记录金额为 `TotalCost`）；
@@ -223,7 +223,7 @@
 * **输入**：`Count`（选填正整数，表示回溯查询近多少笔交易）。
 * **输出**：格式化收支字符串：`+ [TotalIncome] - [TotalExpense]\n`（两位小数）；若 `Count == 0` 输出空行；参数非法输出 `Invalid\n`。
 * **所做的处理**：
-  1. 权限要求：仅店长（权限 3）可执行；
+  1. 权限要求：仅店长（权限 7）可执行；
   2. 若未给出 `Count`，直接读取 `finance_meta.dat` 中记录的全局累计历史总收入与总支出；
   3. 若给出 `Count`，从外存流水账本倒序读取最新的 `Count` 笔交易记录，累加各自收入与支出后格式化打印。
 
@@ -231,27 +231,26 @@
 * **名字**：`report finance`
 * **输入**：无参数。
 * **输出**：按时间先后顺序，逐行输出全部采购与销售流水明细清单。
-* **所做的处理**：权限 3；输出每笔交易的交易类型、ISBN、交易数量、交易单价及交易总金额。
+* **所做的处理**：权限 7；输出每笔交易的交易类型、ISBN、交易数量、交易单价及交易总金额。
 
 #### 功能 13：员工工作报告 (`report employee`)
 * **名字**：`report employee`
 * **输入**：无参数。
 * **输出**：按操作发生顺序，逐行展示各员工的操作记录（开户、改书、进货等操作）。
-* **所做的处理**：权限 3；扫描外存，过滤并打印所有员工业务操作条目与操作上下文。
+* **所做的处理**：权限 7；扫描外存，过滤并打印所有员工业务操作条目与操作上下文。
 
 #### 功能 14：系统运行日志 (`log`)
 * **名字**：`log`
 * **输入**：无参数。
 * **输出**：格式化打印系统完整的日志。
-* **所做的处理**：权限 3；输出系统自上线以来的所有系统日志流。
+* **所做的处理**：权限 7；输出系统自上线以来的所有系统日志流。
 
 ---
 
-## 5. 用户交互设计 (User Interaction Specification)
+## 5. 用户交互设计
 
-系统运行于字符终端交互模式，接收基于行的命令行输入，标准输出反馈执行结果。
 
-### 5.1 完整命令格式与输出对照规范
+### 完整命令格式与输出对照规范
 
 | 指令类别 | 命令语法 | 权限等级 | 正常输出响应 | 异常错误输出 |
 | :--- | :--- | :---: | :--- | :--- |
@@ -260,59 +259,13 @@
 | **账户登出** | `logout` | 1 | 无输出，弹出栈顶恢复上一层 | `Invalid\n` |
 | **账户注册** | `register [UserID] [Password] [Username]` | 0 | 无输出，生成权限为 1 的账户 | `Invalid\n` |
 | **修改密码** | `passwd [UserID] [CurrentPassword] [NewPassword]` | 1 | 无输出 | `Invalid\n` |
-| **创建用户** | `useradd [UserID] [Password] [Privilege] [Username]` | 3 | 无输出，新权限须严格小于当前权限 | `Invalid\n` |
+| **创建用户** | `useradd [UserID] [Password] [Privilege] [Username]` | 7 | 无输出，新权限须严格小于当前权限 | `Invalid\n` |
 | **图书检索** | `show (-ISBN=... \| -name="..." \| -author="..." \| -keyword="...")*` | 1 | 多行图书信息，按 ISBN 字典序升序排列：<br>`[ISBN]\t[Name]\t[Author]\t[Keyword]\t[Price]\t[Stock]\n` | `Invalid\n` |
 | **购买图书** | `buy [ISBN] [Quantity]` | 1 | 消费金额浮点数：`[TotalCost]\n`（保留 2 位小数） | `Invalid\n` |
-| **选定图书** | `select [ISBN]` | 2 | 无输出，图书绑定至栈顶会话 | `Invalid\n` |
-| **修改图书** | `modify (-ISBN=... \| -name="..." \| -author="..." \| -keyword="..." \| -price=...)+` | 2 | 无输出，主外存与二级索引原子同步 | `Invalid\n` |
-| **采购进货** | `import [Quantity] [TotalCost]` | 2 | 无输出，增加库存并记入支出 | `Invalid\n` |
-| **财务查询** | `show finance [Count]?` | 3 | 格式化收支：`+ [Income] - [Expense]\n` | `Invalid\n` |
-| **收支明细** | `report finance` | 3 | 逐行输出采购与销售明细单 | `Invalid\n` |
-| **员工报告** | `report employee` | 3 | 逐行输出员工工作记录单 | `Invalid\n` |
-| **系统日志** | `log` | 3 | 逐行输出系统高精审计日志 | `Invalid\n` |
-
-### 5.2 典型端到端交互会话示例
-
-#### 示例场景 1：系统初次自举、店长开户与员工登录
-```text
->>> su root sjtu
->>> useradd clerk_01 pass123 3 Bob
->>> useradd reader_01 111111 1 Charlie
->>> logout
->>> su clerk_01 pass123
-```
-
-#### 示例场景 2：员工采编新书并进货入库
-```text
->>> select 978-7-111-54493-7
->>> modify -name="深入理解计算机系统" -author="Randal E. Bryant" -keyword="CS|Systems|Hardware" -price=139.00
->>> import 50 4500.00
->>> show -name="深入理解计算机系统"
-978-7-111-54493-7	深入理解计算机系统	Randal E. Bryant	CS|Systems|Hardware	139.00	50
-```
-
-#### 示例场景 3：顾客组合多条件查书与下单购买
-```text
->>> su reader_01 111111
->>> show -keyword="Systems" -author="Randal E. Bryant"
-978-7-111-54493-7	深入理解计算机系统	Randal E. Bryant	CS|Systems|Hardware	139.00	50
->>> buy 978-7-111-54493-7 2
-278.00
->>> show -ISBN=978-7-111-54493-7
-978-7-111-54493-7	深入理解计算机系统	Randal E. Bryant	CS|Systems|Hardware	139.00	48
->>> logout
-```
-
-#### 示例场景 4：店长查询财务报表与员工审计
-```text
->>> su root sjtu
->>> show finance
-+ 278.00 - 4500.00
->>> show finance 1
-+ 278.00 - 0.00
->>> report employee
-[EMP REPORT] clerk_01 performed [SELECT] on ISBN [978-7-111-54493-7]
-[EMP REPORT] clerk_01 performed [MODIFY] on ISBN [978-7-111-54493-7]
-[EMP REPORT] clerk_01 performed [IMPORT] on ISBN [978-7-111-54493-7] Quantity: 50, TotalCost: 4500.00
->>> quit
-```
+| **选定图书** | `select [ISBN]` | 3 | 无输出，图书绑定至栈顶会话 | `Invalid\n` |
+| **修改图书** | `modify (-ISBN=... \| -name="..." \| -author="..." \| -keyword="..." \| -price=...)+` | 3 | 无输出，主外存与二级索引原子同步 | `Invalid\n` |
+| **采购进货** | `import [Quantity] [TotalCost]` | 3 | 无输出，增加库存并记入支出 | `Invalid\n` |
+| **财务查询** | `show finance [Count]?` | 7 | 格式化收支：`+ [Income] - [Expense]\n` | `Invalid\n` |
+| **收支明细** | `report finance` | 7 | 逐行输出采购与销售明细单 | `Invalid\n` |
+| **员工报告** | `report employee` | 7 | 逐行输出员工工作记录单 | `Invalid\n` |
+| **系统日志** | `log` | 7 | 逐行输出系统高精审计日志 | `Invalid\n` |
