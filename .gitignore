@@ -1,1 +1,13 @@
-requirements.md
+*.o
+code
+account.dat
+account.idx
+book_isbn.dat
+book_isbn.idx
+index_keyword.idx
+finance.dat
+finance_meta.dat
+audit_log.dat
+log_meta.dat
+test_data/
+test_output/

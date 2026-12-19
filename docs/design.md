@@ -147,7 +147,7 @@ int main() {
 ### 6.1 需要存储的数据
 
 1. **账户数据**：`UserID`、`Password`、`Username`、`Privilege`；
-2. **图书数据**：`ISBN`、`BookName`、`Author`、`Keyword`、`Price`、`Stock`、`IsInitialized`；
+2. **图书数据**：`ISBN`、`BookName`、`Author`、`Keyword`、`Price`、`Stock`；
 3. **财务流水**：交易序号、类型（收入/支出）、`ISBN`、数量、交易金额；
 4. **审计日志**：日志序号、操作者 `UserID`、权限、操作指令名、操作明细；
 5. **索引数据**：账户 `UserID → 偏移`、图书 `ISBN → 偏移`、关键词段 `Keyword\tISBN` 有序索引；
@@ -177,6 +177,11 @@ int main() {
 
 ## 7. 类、结构体设计
 
+
+
+
+
+
 ### 7.1 结构体（`common/types.hpp`）
 
 ```cpp
@@ -194,7 +199,6 @@ struct BookRecord {
     char   keyword[64];      // '|' 分隔关键词段
     double price;
     int    stock;
-    bool   is_initialized;   // 审计标记，不参与 show 过滤
 };
 
 struct FinanceRecord {
@@ -217,13 +221,13 @@ struct AuditRecord {
 ### 7.2 核心类设计
 
 ```cpp
-struct SessionContext {
+struct SessionContext {          //表示登录栈中的一层会话，记录这一层“是谁登录、权限多少、当前选中哪本书”。
     char user_id[32];
     int  privilege;
     char selected_isbn[24];
 };
 
-class SessionManager {
+class SessionManager {           //管理嵌套登录栈，提供当前操作上下文查询和选中图书状态维护。
     std::vector<SessionContext> stack_;
 public:
     int    currentPrivilege() const;
@@ -235,7 +239,7 @@ public:
     bool   isUserLoggedIn(const std::string& id) const;
 };
 
-class FlatFile {
+class FlatFile {                 //统一封装所有 .dat 二进制文件的定长记录读写。
     std::fstream file_;
     size_t rec_size_;
 public:
@@ -245,8 +249,8 @@ public:
     bool readAt(long idx, void* data);
 };
 
-template <typename K, typename V>
-class BlockList {
+template <typename K, typename V> 
+class BlockList {                //实现外存动态有序索引，即“主键 → 位置/值”的映射。
     struct Block {
         K keys[200];
         V vals[200];
@@ -265,19 +269,19 @@ public:
     void load(const std::string& path);
 };
 
-class AccountService {
+class AccountService {           //管理账户主数据与账户索引，完成首次初始化、查重、读写、删除。
     BlockList<std::string, long> index_;
     FlatFile data_;
 public:
     void init();
     bool exists(const std::string& id) const;
-    std::optional<UserRecord> get(const std::string& id) const;
+    std::optional<UserRecord> get(const std::string& id) const;  //通过索引拿记录下标，再从 account.dat 读出完整 UserRecord。
     void save(const UserRecord& u);
     void remove(const std::string& id);
-    void saveIndex();
+    void saveIndex();       //把账户索引落盘到 account.idx。
 };
 
-class BookService {
+class BookService {            //管理图书主数据、ISBN 主索引和关键词倒排索引，完成选中、修改、进货、购买、检索。
     BlockList<std::string, long> index_;
     BlockList<std::string, std::string> kwIndex_;
     FlatFile data_;
@@ -286,14 +290,15 @@ public:
     std::optional<BookRecord> get(const std::string& isbn) const;
     void save(const BookRecord& b);
     void select(const std::string& isbn);
-    bool modify(const std::map<std::string, std::string>& params, const std::string& selectedIsbn);
+    bool modify(const std::map<std::string, std::string>& params, const std::string& selectedIsbn); 
+    //校验并修改书名/作者/关键词/价格/ISBN；处理 ISBN 迁移、关键词索引删旧插新、重复关键词检查。
     bool import(int quantity, double totalCost);
     std::optional<double> buy(const std::string& isbn, int quantity);
     std::vector<BookRecord> show(const std::map<std::string, std::string>& filters) const;
     void saveIndex();
 };
 
-class FinanceManager {
+class FinanceManager {          //记录每笔收支流水，维护财务汇总元数据，支持财务查询和报表。
     FlatFile data_;
     FlatFile meta_;
     long count_ = 0;
@@ -301,14 +306,14 @@ class FinanceManager {
     double totalExpense_ = 0.0;
 public:
     FinanceManager();
-    void addImport(const std::string& isbn, int qty, double cost);
-    void addBuy(const std::string& isbn, int qty, double income);
+    void addImport(const std::string& isbn, int qty, double cost); //追加 type=1 支出流水，增加 totalExpense_ 和 count_，更新 meta。
+    void addBuy(const std::string& isbn, int qty, double income); //追加 type=2 收入流水，增加 totalIncome_ 和 count_，更新 meta。
     void showFinance(int n) const;
     void showAllFinance() const;
     void reportFinance() const;
 };
 
-class AuditLogger {
+class AuditLogger {              //记录系统关键操作和员工行为，支撑 log 和 report employee。
     FlatFile data_;
     FlatFile meta_;
     long count_ = 0;
