@@ -1,11 +1,6 @@
 CXX      = g++
-CXXFLAGS = -std=c++17 -O2 -Wall -I.
-SRC      = main.cpp \
-           account/account_service.cpp \
-           book/book_service.cpp \
-           finance/finance_manager.cpp \
-           audit/audit_logger.cpp \
-           bookstore.cpp
+CXXFLAGS = -std=c++17 -O2 -Wall -Wextra -I.
+SRC      = main.cpp account/account_service.cpp
 OBJ      = $(SRC:.cpp=.o)
 TARGET   = code
 
