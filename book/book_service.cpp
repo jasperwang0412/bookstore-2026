@@ -175,3 +175,29 @@ std::vector<BookRecord> BookService::show(const std::map<std::string, std::strin
 
     return res;
 }
+
+bool BookService::importBook(const std::string& isbn, int qty, double cost) {
+    if (isbn.empty() || qty <= 0 || cost <= 0.0) return false;
+
+    auto opt = get(isbn);
+    if (!opt) return false;
+
+    BookRecord b = *opt;
+    b.stock += qty;
+    save(b);
+    return true;
+}
+
+std::optional<double> BookService::buy(const std::string& isbn, int qty) {
+    if (isbn.empty() || qty <= 0) return std::nullopt;
+
+    auto opt = get(isbn);
+    if (!opt) return std::nullopt;
+    if (opt->stock < qty) return std::nullopt;
+
+    BookRecord b = *opt;
+    b.stock -= qty;
+    double total = b.price * qty;
+    save(b);
+    return total;
+}
