@@ -17,13 +17,24 @@ bool Bookstore::parseParams(const std::vector<std::string>& args,
 
         std::string k = a.substr(0, eq);
         std::string v = a.substr(eq + 1);
-
-        bool lq = !v.empty() && v.front() == '"';
-        bool rq = !v.empty() && v.back() == '"';
-        if (lq != rq) return false;
-        if (lq) v = v.substr(1, v.size() - 2);
-
         if (v.empty()) return false;
+
+        bool lq = v.front() == '"';
+        bool rq = v.back() == '"';
+
+        // 带引号的字段：-name / -author / -keyword
+        if (k == "-name" || k == "-author" || k == "-keyword") {
+            if (!lq || !rq || v.size() < 2) return false;
+            v = v.substr(1, v.size() - 2);
+            if (v.empty()) return false;
+        }
+        // 不带引号的字段：-ISBN / -price
+        else if (k == "-ISBN" || k == "-price") {
+            if (lq || rq) return false;
+        } else {
+            return false;
+        }
+
         if (params.count(k)) return false;
         params[k] = v;
     }
@@ -269,15 +280,21 @@ void Bookstore::handleShow(const std::vector<std::string>& p) {
     }
     if (filters.size() > 1) { std::cout << "Invalid\n"; return; } // 只允许单条件
 
-    for (const auto& kv : filters) {
-        if (kv.first != "-ISBN" && kv.first != "-name" &&
-            kv.first != "-author" && kv.first != "-keyword") {
+        for (const auto& kv : filters) {
+        const std::string& k = kv.first;
+        const std::string& v = kv.second;
+
+        if (k == "-ISBN") {
+            if (!isValidISBN(v)) { std::cout << "Invalid\n"; return; }
+        } else if (k == "-name" || k == "-author") {
+            if (!isValidText(v)) { std::cout << "Invalid\n"; return; }
+        } else if (k == "-keyword") {
+            if (!isValidText(v) || v.find('|') != std::string::npos) {
+                std::cout << "Invalid\n"; return;
+            }
+        } else {
             std::cout << "Invalid\n"; return;
         }
-    }
-    if (filters.count("-keyword") &&
-        filters["-keyword"].find('|') != std::string::npos) {
-        std::cout << "Invalid\n"; return;
     }
 
     auto books = book_.show(filters);
