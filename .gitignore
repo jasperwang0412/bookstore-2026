@@ -1,5 +1,11 @@
+# ===== 编译产物 =====
 *.o
+*.obj
+*.gch
+*.pch
 code
+code.exe
+a.out
 account.dat
 account.idx
 book_isbn.dat
@@ -9,5 +15,20 @@ finance.dat
 finance_meta.dat
 audit_log.dat
 log_meta.dat
+kv_data.dat
+*.dat
+*.idx
+testcases/
 test_data/
 test_output/
+debug_data/
+local_test/
+*.in
+*.out
+run_tests
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db

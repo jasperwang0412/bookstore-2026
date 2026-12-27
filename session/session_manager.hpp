@@ -71,4 +71,15 @@ public:
     bool empty() const {
         return stack_.empty();
     }
+
+    void replaceSelectedIsbn(const std::string& oldIsbn, const std::string& newIsbn) {
+        if (oldIsbn.empty() || oldIsbn == newIsbn) return;
+        for (auto& ctx : stack_) {
+            if (oldIsbn == ctx.selected_isbn) {
+                std::memset(ctx.selected_isbn, 0, sizeof(ctx.selected_isbn));
+                std::strncpy(ctx.selected_isbn, newIsbn.c_str(),
+                             sizeof(ctx.selected_isbn) - 1);
+            }
+        }
+    }    
 };

@@ -127,7 +127,7 @@ bool BookService::modify(const std::map<std::string, std::string>& params,
 std::vector<BookRecord> BookService::show(const std::map<std::string, std::string>& filters) {
     std::vector<BookRecord> res;
 
-    // 只有 -keyword 时优先走 kwIndex_，避免全表读盘
+    // 只有 -keyword 时优先走 kwIndex_
     if (filters.size() == 1 && filters.count("-keyword")) {
         const std::string& kw = filters.begin()->second;
         if (kw.find('|') != std::string::npos) return res;
@@ -146,7 +146,7 @@ std::vector<BookRecord> BookService::show(const std::map<std::string, std::strin
         return res;
     }
 
-    // 其他情况（无参数 / ISBN / name / author）：遍历主索引，按 ISBN 升序自然产出
+    // 无参数 / ISBN / name / author：遍历主索引，按 ISBN 升序自然产出
     index_.traverse([&](const std::string&, long off) {
         BookRecord b;
         if (!data_.readAt(off, &b)) return;
@@ -159,9 +159,9 @@ std::vector<BookRecord> BookService::show(const std::map<std::string, std::strin
             if (k == "-ISBN") {
                 if (std::string(b.isbn) != v) return;
             } else if (k == "-name") {
-                if (std::string(b.name).find(v) == std::string::npos) return;
+                if (std::string(b.name) != v) return;
             } else if (k == "-author") {
-                if (std::string(b.author).find(v) == std::string::npos) return;
+                if (std::string(b.author) != v) return;
             } else if (k == "-keyword") {
                 std::vector<std::string> segs;
                 if (!splitAndCheckKeywords(b.keyword, segs, nullptr)) return;

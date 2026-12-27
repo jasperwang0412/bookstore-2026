@@ -192,13 +192,15 @@ void Bookstore::handleModify(const std::vector<std::string>& p) {
         }
     }
 
-    std::string sel = session_.selectedIsbn();
+    std::string oldSel = session_.selectedIsbn();
+    std::string sel = oldSel;
     if (!book_.modify(params, sel)) {
         std::cout << "Invalid\n"; return;
     }
-    session_.setSelectedIsbn(sel);
-    audit_.record(session_.currentUserId(), session_.currentPrivilege(),
-                  "modify", sel);
+    if (sel != oldSel) {
+        session_.replaceSelectedIsbn(oldSel, sel);
+    }
+    audit_.record(session_.currentUserId(), session_.currentPrivilege(), "modify", sel);
 }
 
 void Bookstore::handleImport(const std::vector<std::string>& p) {
