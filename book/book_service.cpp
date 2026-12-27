@@ -147,9 +147,9 @@ std::vector<BookRecord> BookService::show(const std::map<std::string, std::strin
     }
 
     // 其他情况（无参数 / ISBN / name / author）：遍历主索引，按 ISBN 升序自然产出
-    index_.traverse([&](const std::string& isbn, long off) {
+    index_.traverse([&](const std::string&, long off) {
         BookRecord b;
-        if (!data_.readAt(off, b)) return;
+        if (!data_.readAt(off, &b)) return;
 
         if (!filters.empty()) {
             auto it = filters.begin();

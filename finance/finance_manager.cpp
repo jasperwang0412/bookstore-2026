@@ -102,7 +102,6 @@ bool FinanceManager::showFinance(int n) const {
     double inc = 0.0;
     double exp = 0.0;
 
-    const_cast<FlatFile&>(data_); // 仅为清晰，下面直接用另一个读取方式
     std::ifstream in(cfg::FINANCE_FILE, std::ios::binary);
     if (!in) return false;
 

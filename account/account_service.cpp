@@ -19,13 +19,28 @@ bool AccountService::exists(const std::string& id) const {
     return index_.find(id).has_value();
 }
 
-std::optional<UserRecord> AccountService::get(const std::string& id) const {
+std::optional<UserRecord> AccountService::get(const std::string& id) {
     auto idx = index_.find(id);
     if (!idx) return std::nullopt;
 
     UserRecord u;
-    if (!const_cast<FlatFile&>(data_).readAt(*idx, &u)) {
+    if (!data_.readAt(*idx, &u)) {
         return std::nullopt;
     }
     return u;
+}
+
+void AccountService::save(const UserRecord& u) {
+    long idx = data_.append(&u);
+    index_.insert(std::string(u.user_id), idx);
+    saveIndex();
+}
+
+void AccountService::remove(const std::string& id) {
+    index_.erase(id);
+    saveIndex();
+}
+
+void AccountService::saveIndex() {
+    index_.save(cfg::ACCOUNT_INDEX);
 }

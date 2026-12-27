@@ -50,9 +50,8 @@ public:
 
     void push(const UserRecord& u) {
         SessionContext ctx;
-        std::strncpy(ctx.user_id, u.user_id, sizeof(ctx.user_id) - 1);
+        std::snprintf(ctx.user_id, sizeof(ctx.user_id), "%s", u.user_id);
         ctx.privilege = u.privilege;
-        // selected_isbn 初始为空
         stack_.push_back(ctx);
     }
 
