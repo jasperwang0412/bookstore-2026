@@ -23,7 +23,7 @@ class Bookstore {
                      std::map<std::string, std::string>& params) const;
 
     void handleSu(const std::vector<std::string>& p);
-    void handleLogout();
+    void handleLogout(const std::vector<std::string>& p);
     void handleRegister(const std::vector<std::string>& p);
     void handlePasswd(const std::vector<std::string>& p);
     void handleUseradd(const std::vector<std::string>& p);
@@ -35,7 +35,7 @@ class Bookstore {
     void handleBuy(const std::vector<std::string>& p);
     void handleShow(const std::vector<std::string>& p);
     void handleReport(const std::vector<std::string>& p);
-    void handleLog();
+    void handleLog(const std::vector<std::string>& p);
 
 public:
     Bookstore();

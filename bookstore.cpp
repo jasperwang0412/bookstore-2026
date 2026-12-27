@@ -46,9 +46,13 @@ void Bookstore::run() {
         }
         const std::string& cmd = parts[0];
         try {
-            if (cmd == "quit" || cmd == "exit") break;
+            if (cmd == "quit" || cmd == "exit") {
+                if (parts.size() == 1) break;
+                std::cout << "Invalid\n";
+                continue;
+            }
             else if (cmd == "su")       handleSu(parts);
-            else if (cmd == "logout")   handleLogout();
+            else if (cmd == "logout")   handleLogout(parts);
             else if (cmd == "register") handleRegister(parts);
             else if (cmd == "passwd")   handlePasswd(parts);
             else if (cmd == "useradd")  handleUseradd(parts);
@@ -58,7 +62,7 @@ void Bookstore::run() {
             else if (cmd == "import")   handleImport(parts);
             else if (cmd == "buy")      handleBuy(parts);
             else if (cmd == "show")     handleShow(parts);
-            else if (cmd == "log")      handleLog();
+            else if (cmd == "log")      handleLog(parts);
             else if (cmd == "report")   handleReport(parts);
             else std::cout << "Invalid\n";
         } catch (...) {
@@ -84,8 +88,8 @@ void Bookstore::handleSu(const std::vector<std::string>& p) {
     session_.push(*u);
 }
 
-void Bookstore::handleLogout() {
-    if (!session_.pop()) {
+void Bookstore::handleLogout(const std::vector<std::string>& p) {
+    if (p.size() != 1 || !session_.pop()) {
         std::cout << "Invalid\n";
     }
 }
@@ -298,7 +302,10 @@ void Bookstore::handleReport(const std::vector<std::string>& p) {
     }
 }
 
-void Bookstore::handleLog() {
-    if (session_.currentPrivilege() < 7) { std::cout << "Invalid\n"; return; }
+void Bookstore::handleLog(const std::vector<std::string>& p) {
+    if (p.size() != 1 || session_.currentPrivilege() < 7) {
+        std::cout << "Invalid\n";
+        return;
+    }
     audit_.logAll();
 }
