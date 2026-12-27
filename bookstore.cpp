@@ -36,9 +36,14 @@ void Bookstore::run() {
         line = trim(line);
         if (line.empty()) continue;
 
-        auto parts = tokenize(line);
-        if (parts.empty()) continue; // 引号不配对等
+        std::string trimmed = trim(line);
+        if (trimmed.empty()) continue;
 
+        auto parts = tokenize(trimmed);
+        if (parts.empty()) {
+            std::cout << "Invalid\n";
+            continue;
+        }
         const std::string& cmd = parts[0];
         try {
             if (cmd == "quit" || cmd == "exit") break;

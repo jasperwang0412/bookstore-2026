@@ -157,7 +157,7 @@ std::vector<BookRecord> BookService::show(const std::map<std::string, std::strin
             const std::string& v = it->second;
 
             if (k == "-ISBN") {
-                if (std::string(b.isbn).find(v) == std::string::npos) return;
+                if (std::string(b.isbn) != v) return;
             } else if (k == "-name") {
                 if (std::string(b.name).find(v) == std::string::npos) return;
             } else if (k == "-author") {
