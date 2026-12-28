@@ -83,7 +83,11 @@ void Bookstore::run() {
 }
 
 void Bookstore::handleSu(const std::vector<std::string>& p) {
-    if (p.size() < 2 || p.size() > 3) { std::cout << "Invalid\n"; return; }
+     if (p.size() < 2 || p.size() > 3) { std::cout << "Invalid\n"; return; }
+    if (!isValidId(p[1])) { std::cout << "Invalid\n"; return; }
+    if (p.size() == 3 && !isValidPassword(p[2])) {
+        std::cout << "Invalid\n"; return;
+    }
     auto u = account_.get(p[1]);
     if (!u) { std::cout << "Invalid\n"; return; }
 
@@ -124,7 +128,7 @@ void Bookstore::handleRegister(const std::vector<std::string>& p) {
 void Bookstore::handlePasswd(const std::vector<std::string>& p) {
     if (p.size() < 3 || p.size() > 4) { std::cout << "Invalid\n"; return; }
     if (session_.currentPrivilege() < 1) { std::cout << "Invalid\n"; return; }
-
+    if (!isValidId(p[1])) { std::cout << "Invalid\n"; return; }
     auto u = account_.get(p[1]);
     if (!u) { std::cout << "Invalid\n"; return; }
 
@@ -169,6 +173,7 @@ void Bookstore::handleUseradd(const std::vector<std::string>& p) {
 void Bookstore::handleDelete(const std::vector<std::string>& p) {
     if (p.size() != 2) { std::cout << "Invalid\n"; return; }
     if (session_.currentPrivilege() < 7) { std::cout << "Invalid\n"; return; }
+    if (!isValidId(p[1])) { std::cout << "Invalid\n"; return; }
     if (!account_.exists(p[1])) { std::cout << "Invalid\n"; return; }
     if (session_.isUserLoggedIn(p[1])) { std::cout << "Invalid\n"; return; }
 

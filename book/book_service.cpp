@@ -3,6 +3,7 @@
 #include "common/utils.hpp"
 #include <cstring>
 #include <algorithm>
+#include <climits>
 
 std::string BookService::kwKey(const std::string& seg, const std::string& isbn) {
     return seg + "\t" + isbn;
@@ -181,6 +182,8 @@ bool BookService::importBook(const std::string& isbn, int qty, double cost) {
 
     auto opt = get(isbn);
     if (!opt) return false;
+
+    if (opt->stock > INT_MAX - qty) return false;  // 防止 int 溢出
 
     BookRecord b = *opt;
     b.stock += qty;
