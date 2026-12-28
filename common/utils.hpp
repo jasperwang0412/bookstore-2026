@@ -93,6 +93,7 @@ inline std::string trim(const std::string& s) {
 }
 
 // 引号感知分词：双引号内空格不切分，未配对返回空 vector
+// 引号感知分词：只有 -name= / -author= / -keyword= 支持双引号包裹
 inline std::vector<std::string> tokenize(const std::string& s) {
     std::vector<std::string> res;
     std::string cur;
@@ -100,9 +101,15 @@ inline std::vector<std::string> tokenize(const std::string& s) {
 
     for (char c : s) {
         if (c == '"' && !inQuote && !cur.empty() && cur.back() == '=') {
-            bool isQuotedField =
-                (cur == "-name=" || cur == "-author=" || cur == "-keyword=");
-            if (isQuotedField) inQuote = true;
+            bool isQuotedKey = false;
+            if (cur.size() >= 6 && cur.compare(cur.size() - 6, 6, "-name=") == 0)
+                isQuotedKey = true;
+            if (cur.size() >= 8 && cur.compare(cur.size() - 8, 8, "-author=") == 0)
+                isQuotedKey = true;
+            if (cur.size() >= 9 && cur.compare(cur.size() - 9, 9, "-keyword=") == 0)
+                isQuotedKey = true;
+
+            if (isQuotedKey) inQuote = true;
             cur += c;
         } else if (c == '"' && inQuote) {
             inQuote = false;

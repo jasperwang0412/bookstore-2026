@@ -20,7 +20,9 @@ bool Bookstore::parseParams(const std::vector<std::string>& args,
         if (v.empty()) return false;
 
         if (k == "-name" || k == "-author" || k == "-keyword") {
-            if (v.size() < 2 || v.front() != '"' || v.back() != '"') return false;
+            bool lq = v.front() == '"';
+            bool rq = v.back() == '"';
+            if (!lq || !rq || v.size() < 2) return false;
             v = v.substr(1, v.size() - 2);
             if (v.empty()) return false;
         } else if (k == "-ISBN" || k == "-price") {
