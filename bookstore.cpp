@@ -19,18 +19,12 @@ bool Bookstore::parseParams(const std::vector<std::string>& args,
         std::string v = a.substr(eq + 1);
         if (v.empty()) return false;
 
-        bool lq = v.front() == '"';
-        bool rq = v.back() == '"';
-
-        // 带引号的字段：-name / -author / -keyword
         if (k == "-name" || k == "-author" || k == "-keyword") {
-            if (!lq || !rq || v.size() < 2) return false;
+            if (v.size() < 2 || v.front() != '"' || v.back() != '"') return false;
             v = v.substr(1, v.size() - 2);
             if (v.empty()) return false;
-        }
-        // 不带引号的字段：-ISBN / -price
-        else if (k == "-ISBN" || k == "-price") {
-            if (lq || rq) return false;
+        } else if (k == "-ISBN" || k == "-price") {
+            
         } else {
             return false;
         }
