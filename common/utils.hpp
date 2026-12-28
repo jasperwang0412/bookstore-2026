@@ -100,17 +100,9 @@ inline std::vector<std::string> tokenize(const std::string& s) {
 
     for (char c : s) {
         if (c == '"' && !inQuote && !cur.empty() && cur.back() == '=') {
-            bool isQuotedField = false;
-            if (cur.size() >= 6 && cur.compare(cur.size() - 6, 6, "-name=") == 0)
-                isQuotedField = true;
-            if (cur.size() >= 8 && cur.compare(cur.size() - 8, 8, "-author=") == 0)
-                isQuotedField = true;
-            if (cur.size() >= 9 && cur.compare(cur.size() - 9, 9, "-keyword=") == 0)
-                isQuotedField = true;
-
-            if (isQuotedField) {
-                inQuote = true;
-            }
+            bool isQuotedField =
+                (cur == "-name=" || cur == "-author=" || cur == "-keyword=");
+            if (isQuotedField) inQuote = true;
             cur += c;
         } else if (c == '"' && inQuote) {
             inQuote = false;
