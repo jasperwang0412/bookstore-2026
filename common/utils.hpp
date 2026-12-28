@@ -87,7 +87,9 @@ inline std::string trim(const std::string& s) {
     size_t l = s.find_first_not_of(' ');
     if (l == std::string::npos) return "";
     size_t r = s.find_last_not_of(' ');
-    return s.substr(l, r - l + 1);
+    std::string res = s.substr(l, r - l + 1);
+    if (!res.empty() && res.back() == '\r') res.pop_back();
+    return res;
 }
 
 // 引号感知分词：双引号内空格不切分，未配对返回空 vector
@@ -97,8 +99,11 @@ inline std::vector<std::string> tokenize(const std::string& s) {
     bool inQuote = false;
 
     for (char c : s) {
-        if (c == '"') {
-            inQuote = !inQuote;
+        if (c == '"' && !inQuote && !cur.empty() && cur.back() == '=') {
+            inQuote = true;
+            cur += c;
+        } else if (c == '"' && inQuote) {
+            inQuote = false;
             cur += c;
         } else if (c == ' ' && !inQuote) {
             if (!cur.empty()) {
@@ -110,7 +115,7 @@ inline std::vector<std::string> tokenize(const std::string& s) {
         }
     }
 
-    if (inQuote) return {}; // 引号不配对
+    if (inQuote) return {};
     if (!cur.empty()) res.push_back(cur);
     return res;
 }
