@@ -20,27 +20,33 @@ inline bool isValidPassword(const std::string& s) {
 // Username：除不可见字符以外 ASCII，长度 1~30
 inline bool isValidUsername(const std::string& s) {
     if (s.empty() || s.size() > 30) return false;
+
     for (unsigned char c : s) {
-        if (c < 32 || c > 126) return false;
+        if (c < 33 || c > 126) return false;
     }
+
     return true;
 }
-
 // ISBN：ASCII，长度 1~20
 inline bool isValidISBN(const std::string& s) {
     if (s.empty() || s.size() > 20) return false;
     for (unsigned char c : s) {
-        if (c < 32 || c > 126) return false;
+        if (c < 33 || c > 126) return false;
     }
     return true;
 }
 
 // BookName / Author / Keyword：除不可见字符和英文双引号以外 ASCII，长度 <= 60
-inline bool isValidText(const std::string& s, size_t maxLen = 60) {
-    if (s.size() > maxLen) return false;
+inline bool isValidText(const std::string& s,
+                        size_t maxLen = 60) {
+    if (s.empty() || s.size() > maxLen) return false;
+
     for (unsigned char c : s) {
-        if (c < 32 || c > 126 || c == '"') return false;
+        if (c < 33 || c > 126 || c == '"') {
+            return false;
+        }
     }
+
     return true;
 }
 
@@ -84,31 +90,35 @@ inline bool isValidPrice(const std::string& s, size_t maxLen = 13) {
 
 // 去掉首尾空格
 inline std::string trim(const std::string& s) {
-    size_t l = s.find_first_not_of(' ');
-    if (l == std::string::npos) return "";
-    size_t r = s.find_last_not_of(' ');
-    std::string res = s.substr(l, r - l + 1);
-    if (!res.empty() && res.back() == '\r') res.pop_back();
-    return res;
+    size_t end = s.size();
+
+    if (end > 0 && s[end - 1] == '\r') {
+        --end;
+    }
+
+    size_t begin = 0;
+
+    while (begin < end && s[begin] == ' ') {
+        ++begin;
+    }
+
+    while (end > begin && s[end - 1] == ' ') {
+        --end;
+    }
+
+    return s.substr(begin, end - begin);
 }
 
 // 引号感知分词：双引号内空格不切分，未配对返回空 vector
 // 引号感知分词：只有 -name= / -author= / -keyword= 支持双引号包裹
-inline std::vector<std::string> tokenize(const std::string& s) {
+inline std::vector<std::string> tokenize(
+    const std::string& s) {
+
     std::vector<std::string> res;
     std::string cur;
-    bool inQuote = false;
 
     for (char c : s) {
-        if (c == '"' && !inQuote && !cur.empty() && cur.back() == '=') {
-            bool isQuotedKey =
-                (cur == "-name=" || cur == "-author=" || cur == "-keyword=");
-            if (isQuotedKey) inQuote = true;
-            cur += c;
-        } else if (c == '"' && inQuote) {
-            inQuote = false;
-            cur += c;
-        } else if (c == ' ' && !inQuote) {
+        if (c == ' ') {
             if (!cur.empty()) {
                 res.push_back(cur);
                 cur.clear();
@@ -118,8 +128,10 @@ inline std::vector<std::string> tokenize(const std::string& s) {
         }
     }
 
-    if (inQuote) return {};
-    if (!cur.empty()) res.push_back(cur);
+    if (!cur.empty()) {
+        res.push_back(cur);
+    }
+
     return res;
 }
 
